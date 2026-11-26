@@ -97,3 +97,4 @@ Mật khẩu được băm scrypt lưu trong `users.json` (tự tạo lần đ�
 | `DUNGLE_PERSONA` | (Tùy chọn) ghi chú nhân cách thêm cho admin |
 
 Chuỗi dự phòng AI: API key public (nếu có) → API nội bộ → **backend public miễn phí** (chat Pollinations, vẽ ảnh flux, tìm tin Google News RSS). TTS/ASR khi không có API nội bộ sẽ tự chuyển sang giọng nói/nhận dạng của chính trình duyệt.
+- Redeploy: 26/11/2026
