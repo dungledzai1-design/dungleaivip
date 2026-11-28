@@ -493,6 +493,7 @@ img.logo.sm{width:30px;height:30px;border-radius:9px;box-shadow:0 2px 10px rgba(
 .install-card .li-card{padding:16px;border-radius:15px}
 .install-card .li-steps li{padding-bottom:10px}
 body.is-ios .li-card.android{display:none}
+.md .plain{white-space:pre-wrap;word-break:break-word}
 @media (max-width:640px){
   .li-cards{grid-template-columns:1fr}
   .lnav{padding:12px 14px}
@@ -719,7 +720,7 @@ body.is-ios .li-card.android{display:none}
           <textarea id="input" rows="1" placeholder="Nhập tin nhắn cho Dungle AI…  (Shift+Enter để xuống dòng)"></textarea>
           <div class="composer-row">
             <button class="tool-btn" id="btnAttach" title="Đính kèm file / ảnh"><svg class="ic"><use href="#i-clip"/></svg></button>
-            <input type="file" id="fileInput" multiple hidden accept="image/*,.txt,.md,.js,.ts,.jsx,.tsx,.py,.java,.c,.cpp,.cs,.go,.rs,.php,.rb,.swift,.kt,.html,.css,.json,.xml,.yml,.yaml,.csv,.sql,.sh,.bat,.ini,.log,.tex,.vue,.svelte,.dart,.lua,.r,.m,.pl,.scala,.h,.hpp">
+            <input type="file" id="fileInput" multiple hidden accept="image/*,.pdf,.docx,.txt,.md,.js,.ts,.jsx,.tsx,.py,.java,.c,.cpp,.cs,.go,.rs,.php,.rb,.swift,.kt,.html,.css,.json,.xml,.yml,.yaml,.csv,.sql,.sh,.bat,.ini,.log,.tex,.vue,.svelte,.dart,.lua,.r,.m,.pl,.scala,.h,.hpp">
             <button class="tool-btn" id="btnMic" title="Nhập bằng giọng nói"><svg class="ic"><use href="#i-mic"/></svg></button>
             <button class="tool-btn" id="btnImage" title="Chế độ vẽ ảnh theo mô tả"><svg class="ic"><use href="#i-image"/></svg><span class="tl">Vẽ ảnh</span></button>
             <select id="sizeSelect" title="Kích thước ảnh">
@@ -1034,7 +1035,7 @@ function msgHTML(m, idx) {
     if (m.sources && m.sources.length) inner += '<div class="sources">' + m.sources.map((s) => '<a class="src" href="' + esc(s.url) + '" target="_blank" rel="noopener" title="' + esc(s.name) + '">' + esc((s.name || s.host || '').slice(0, 40)) + '</a>').join('') + '</div>';
     if (m.img) inner += '<img class="genimg" src="' + m.img + '" data-zoom alt="Ảnh Dungle AI vẽ">';
     if (m.status) inner += '<div class="bstep now" style="margin:4px 0"><span class="spinner"></span>' + esc(m.status) + '</div>';
-    if (m.content) inner += '<div class="md">' + renderMarkdown(m.content) + '</div>';
+    if (m.content) inner += '<div class="md">' + (m.pending ? '<div class="plain">' + esc(m.content) + '</div>' : renderMarkdown(m.content)) + '</div>';
     if (m.pending) inner += '<span class="cursor"></span>';
     if (m.error) inner += '<div class="err-line">' + ICON('err') + esc(m.error) + '</div>';
   }
@@ -1050,12 +1051,37 @@ function msgHTML(m, idx) {
     '<div class="avatar"><img src="' + av + '" alt=""></div>' +
     '<div class="bubble">' + inner + acts + '</div></div>';
 }
+function msgSig(m, idx, last) {
+  // "Chữ ký" của 1 tin nhắn — chỉ vẽ lại node khi có thay đổi thật → hết nháy
+  return (m.role === 'user' ? 'u' : 'a') + '|' + (m.content ? m.content.length : 0) + '|' +
+    (m.status || '') + '|' + (m.phase || '') + '|' + (m.analysis ? m.analysis.length : 0) + '|' +
+    (m.sources ? m.sources.length : 0) + '|' + (m.done ? 1 : 0) + '|' + (m.pending ? 1 : 0) + '|' +
+    (m.error || '') + '|' + (m.img ? 1 : 0) + '|' + (m.mtag || '') + '|' + (idx === last ? 1 : 0);
+}
 function renderChat() {
   const c = active();
   const hero = $('#hero'), listEl = $('#msgList');
-  if (!c || !c.msgs.length) { hero.hidden = false; listEl.innerHTML = ''; return; }
+  if (!c || !c.msgs.length) { hero.hidden = false; listEl.innerHTML = ''; listEl._cache = null; return; }
   hero.hidden = true;
-  listEl.innerHTML = c.msgs.map((m, i) => msgHTML(m, i)).join('');
+  const last = c.msgs.length - 1;
+  const cache = listEl._cache;
+  // Đổi đoạn chat / xoá bớt tin → dựng lại toàn bộ 1 lần
+  if (!cache || cache.conv !== c.id || cache.nodes.length > c.msgs.length) {
+    listEl.innerHTML = c.msgs.map((m, i) => msgHTML(m, i)).join('');
+    listEl._cache = { conv: c.id, nodes: Array.from(listEl.children), sigs: c.msgs.map((m, i) => msgSig(m, i, last)) };
+    return;
+  }
+  // Còn lại: chỉ thay đúng node có thay đổi — tin nhắn cũ không bị chớp
+  const { nodes, sigs } = cache;
+  c.msgs.forEach((m, i) => {
+    const sig = msgSig(m, i, last);
+    if (sigs[i] === sig && nodes[i]) return;
+    const tmp = document.createElement('template');
+    tmp.innerHTML = msgHTML(m, i);
+    const nu = tmp.content.firstElementChild;
+    if (nodes[i]) nodes[i].replaceWith(nu); else listEl.appendChild(nu);
+    nodes[i] = nu; sigs[i] = sig;
+  });
 }
 function renderSidebar() {
   const q = ($('#convSearch').value || '').toLowerCase();
@@ -1299,9 +1325,14 @@ async function runChat(c, am) {
   if (!resp.ok || !resp.body) throw new Error('Server trả lỗi ' + resp.status);
   const reader = resp.body.getReader();
   const dec = new TextDecoder();
-  let buf = '', dirty = false, timer = null;
+  let buf = '', dirty = false, timer = null, lastSavedLen = -1;
   const flush = () => { dirty = false; renderChat(); scrollBottom(); };
-  const tick = () => { if (dirty && !timer) timer = setTimeout(() => { timer = null; flush(); }, 70); };
+  const tick = () => { if (dirty && !timer) timer = setTimeout(() => { timer = null; flush(); }, 140); };
+  // Lưu ngầm mỗi khi nội dung tăng ~400 ký tự (thoát app giữa chừng vẫn giữ câu trả lời)
+  const maybeSave = () => {
+    const n = am.content.length + (am.analysis || '').length;
+    if (n - lastSavedLen > 400) { lastSavedLen = n; saveLocal(); }
+  };
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -1323,11 +1354,18 @@ async function runChat(c, am) {
       else if (ev.type === 'done') break;
       dirty = true;
     }
-    tick();
+    // Tab đang ẩn → KHÔNG vẽ gì cả (trả lời ngầm cực nhẹ), chỉ tích lũy + lưu
+    if (!document.hidden) tick();
+    maybeSave();
   }
-  if (dirty) flush();
   if (timer) clearTimeout(timer);
+  if (dirty && !document.hidden) flush();
+  saveLocal();
 }
+// Quay lại tab → vẽ 1 nhịp duy nhất cập nhật toàn bộ; rời app → lưu ngay
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderChat(); scrollBottom(); saveLocal(); } });
+window.addEventListener('pagehide', saveLocal);
+window.addEventListener('beforeunload', saveLocal);
 
 async function runImage(c, am, prompt) {
   am.phase = null;
@@ -1394,17 +1432,62 @@ function readText(file) {
     r.readAsText(file);
   });
 }
+function loadScript(src) {
+  return new Promise((resolve, reject) => { const s = document.createElement('script'); s.src = src; s.onload = resolve; s.onerror = reject; document.head.appendChild(s); });
+}
+async function readPdf(file) {
+  try {
+    if (!window.pdfjsLib) {
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    let out = '';
+    const max = Math.min(pdf.numPages, 60);
+    for (let p = 1; p <= max; p++) {
+      const tc = await (await pdf.getPage(p)).getTextContent();
+      out += tc.items.map((it) => it.str).join(' ') + '\n\n';
+    }
+    out = out.replace(/[ \t]+/g, ' ').trim();
+    if (out.length > 120000) out = out.slice(0, 120000) + '\n[…PDF quá dài, đã cắt bớt]';
+    return out;
+  } catch (e) { return ''; }
+}
+async function readDocx(file) {
+  try {
+    if (!window.JSZip) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+    const zip = await JSZip.loadAsync(await file.arrayBuffer());
+    const f = zip.file('word/document.xml');
+    if (!f) return '';
+    const xml = await f.async('string');
+    let t = xml.replace(/<w:tab\/>/g, '\t').replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '')
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#\d+;/g, '');
+    t = t.replace(/\n{3,}/g, '\n\n').trim();
+    if (t.length > 120000) t = t.slice(0, 120000) + '\n[…file quá dài, đã cắt bớt]';
+    return t;
+  } catch (e) { return ''; }
+}
 async function addFiles(files) {
   for (const f of files) {
     if (f.type.startsWith('image/')) {
       if (attachments.filter((a) => a.kind === 'image').length >= 4) { toast('Tối đa 4 ảnh mỗi tin'); break; }
       attachments.push({ kind: 'image', name: f.name, dataURL: await downscaleImage(f) });
+    } else if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+      toast('📄 Đang đọc PDF "' + f.name + '"…');
+      const t = await readPdf(f);
+      if (!t.trim()) { toast('Không đọc được nội dung PDF "' + f.name + '" (có thể là file scan)'); continue; }
+      attachments.push({ kind: 'text', name: f.name, text: t });
+    } else if (/\.docx$/i.test(f.name) || /wordprocessingml/i.test(f.type)) {
+      toast('📝 Đang đọc Word "' + f.name + '"…');
+      const t = await readDocx(f);
+      if (!t.trim()) { toast('Không đọc được nội dung Word "' + f.name + '"'); continue; }
+      attachments.push({ kind: 'text', name: f.name, text: t });
     } else if (TEXT_EXT.test(f.name) || f.type.startsWith('text/') || f.type === 'application/json') {
       const t = await readText(f);
       if (!t.trim()) { toast('File "' + f.name + '" trống hoặc không đọc được'); continue; }
       attachments.push({ kind: 'text', name: f.name, text: t });
     } else if (/pdf|word|document|sheet|presentation|zip|audio|video/i.test(f.type)) {
-      toast('Chưa hỗ trợ "' + f.name + '". Dùng ảnh hoặc file text/code (txt, md, py, js, csv…)');
+      toast('Chưa hỗ trợ "' + f.name + '". Dùng: ảnh, PDF, Word (.docx) hoặc file text/code (txt, md, py, js, csv…)');
     } else toast('Không đọc được loại file: ' + f.name);
   }
   renderAttachBar();
@@ -1693,8 +1776,8 @@ async function boot() {
   const h = location.hash;
   if (h.startsWith('#auth=')) {
     const w = h.slice(6);
-    if (w === 'google-disabled') toast('Google OAuth chưa cấu hình trên server — dùng đăng ký trực tiếp nhé.', true);
-    else if (w === 'google-failed') toast('Đăng nhập Google thất bại, thử lại.', true);
+    if (w === 'google-disabled') toast('Đăng nhập Google chưa bật trên server — bấm "Đăng ký" để tạo tài khoản trực tiếp nhé.', true);
+    else if (w === 'google-failed') toast('Đăng nhập Google thất bại — thử lại, hoặc bấm tab "Đăng ký" tạo tài khoản trực tiếp.', true);
     else if (w === 'ip-limit') toast('Mỗi máy chỉ được tạo một tài khoản — máy này đã có acc rồi. Đăng nhập acc cũ nhé (hết token chờ qua đêm là reset).', true);
     history.replaceState(null, '', location.pathname);
   }
