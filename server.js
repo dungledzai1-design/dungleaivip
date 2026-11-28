@@ -400,18 +400,22 @@ function parseJsonLoose(t) {
   try { return m ? JSON.parse(m[0]) : null; } catch { return null; }
 }
 async function oaSearch(query, num = 6) {
-  const text = await oaChatOnce([
-    { role: 'system', content: 'Bạn có công cụ tìm kiếm web. Chỉ xuất MỘT mảng JSON thuần (không markdown, không giải thích), mỗi phần tử: {"name": "tựa bài", "url": "link", "snippet": "trích ngắn 1-2 câu"} — tối đa ' + num + ' kết quả mới nhất, phù hợp câu hỏi.' },
-    { role: 'user', content: String(query).slice(0, 400) },
-  ], OPENAI_CFG.flash, { tools: [{ type: 'web_search', web_search: { enable: true } }] });
-  const arr = parseJsonLoose(text);
-  if (!Array.isArray(arr)) return [];
-  return arr.slice(0, num).map((r) => ({
-    name: r.name || r.title || 'Kết quả',
-    url: r.url || r.link || '',
-    snippet: r.snippet || r.content || r.description || '',
-    host: (r.url || r.link || '').replace(/^https?:\/\//, '').split('/')[0],
-  })).filter((r) => r.url);
+  try {
+    const text = await oaChatOnce([
+      { role: 'system', content: 'Bạn có công cụ tìm kiếm web. Chỉ xuất MỘT mảng JSON thuần (không markdown, không giải thích), mỗi phần tử: {"name": "tựa bài", "url": "link", "snippet": "trích ngắn 1-2 câu"} — tối đa ' + num + ' kết quả mới nhất, phù hợp câu hỏi.' },
+      { role: 'user', content: String(query).slice(0, 400) },
+    ], OPENAI_CFG.flash, { tools: [{ type: 'web_search', web_search: { enable: true } }] });
+    const arr = parseJsonLoose(text);
+    if (Array.isArray(arr) && arr.length) {
+      return arr.slice(0, num).map((r) => ({
+        name: r.name || r.title || 'Kết quả',
+        url: r.url || r.link || '',
+        snippet: r.snippet || r.content || r.description || '',
+        host: (r.url || r.link || '').replace(/^https?:\/\//, '').split('/')[0],
+      })).filter((r) => r.url);
+    }
+  } catch { /* web_search tool cần balance → rơi xuống chuỗi tìm kiếm miễn phí */ }
+  return freeSearch(query, num);
 }
 async function handleChatPublic(res, user, body, mode, deepThink, history, images) {
   sseInit(res);
@@ -450,11 +454,28 @@ async function handleChatPublic(res, user, body, mode, deepThink, history, image
     } else {
       msgs = [{ role: 'system', content: sysParts.join('\n\n') }, ...history];
     }
-    const r = await oaPost('/chat/completions', {
+    let r = await oaPost('/chat/completions', {
       model: images && images.length ? OPENAI_CFG.vision : (MODELS[mode] === MODELS.glm46 ? OPENAI_CFG.chat : OPENAI_CFG.flash),
       messages: msgs, stream: true,
       thinking: { type: deepThink ? 'enabled' : 'disabled' },
     });
+    if (images && images.length && !r.ok) {
+      // Model vision cần balance/gói → thử backend miễn phí đọc ảnh, vẫn lỗi thì trả lời theo chữ
+      try {
+        send({ type: 'status', text: 'Đọc ảnh bằng backend dự phòng…' });
+        const fr = await freeFetch(FREE_CHAT_URL, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: 'openai', messages: msgs, stream: true, referrer: 'dungle-ai' }),
+        });
+        if (fr.ok) { consumeUse(user); await pipeStream(fr.body, res, send); return; }
+      } catch { /* rơi xuống trả lời theo chữ */ }
+      send({ type: 'status', text: 'Tài khoản AI của admin chưa mở đọc ảnh (chưa có gói vision) — trả lời theo nội dung chữ.' });
+      msgs = [{ role: 'system', content: sysParts.join('\n\n') }, ...history];
+      r = await oaPost('/chat/completions', {
+        model: OPENAI_CFG.chat, messages: msgs, stream: true,
+        thinking: { type: 'disabled' },
+      });
+    }
     if (!r.ok) {
       const t = await r.text();
       throw new Error('API trả lỗi ' + r.status + ': ' + t.slice(0, 160));
@@ -793,10 +814,14 @@ async function handleImagePublic(res, user, prompt, size) {
       const ab = await img.arrayBuffer();
       b64 = Buffer.from(ab).toString('base64');
     }
-    if (!b64) return json(res, 502, { error: j?.error?.message || 'API không trả về ảnh' });
+    if (!b64) throw new Error(j?.error?.message || 'API không trả về ảnh');
     consumeUse(user);
     json(res, 200, { base64: b64 });
-  } catch (e) { json(res, 500, { error: friendlyError(e) }); }
+  } catch (e) {
+    // Model vẽ ảnh (cogview) cần balance/gói → dùng backend vẽ ảnh miễn phí
+    try { return await handleImageFree(res, user, prompt, size); }
+    catch (e2) { json(res, 500, { error: friendlyError(e2) }); }
+  }
 }
 
 // ---------- /api/search, /api/tts, /api/asr ----------
