@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dungle AI — trợ lý AI của Dũng Lê</title>
 <meta name="description" content="Dungle AI — trợ lý AI của Dũng Lê: chat, giải bài tập, viết code, đọc ảnh, vẽ ảnh, tìm kiếm web. Miễn phí 3 lượt đầu.">
-<link rel="icon" href="/avatars/ai.jpg">
+<link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta name="application-name" content="Dlee AI">
+<meta name="apple-mobile-web-app-title" content="Dlee AI">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#4f46e5">
 <style>
 /* ============ THEME ============ */
 :root{
@@ -441,6 +449,60 @@ main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
 .donate-copy:hover{background:rgba(255,255,255,.08)}
 .donate-note{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.55}
 @media (max-width:640px){.donate-card{padding:20px 16px}.donate-row .k{min-width:84px;font-size:12px}}
+
+/* ============ V3.4 — LOGO DLEE AI + NÂNG CẤP GIAO DIỆN ============ */
+img.logo{object-fit:cover;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.28)}
+img.logo.big{width:96px;height:96px;flex-basis:96px;border-radius:26px;box-shadow:0 12px 36px rgba(124,58,237,.45)}
+img.logo.sm{width:30px;height:30px;border-radius:9px;box-shadow:0 2px 10px rgba(0,0,0,.22)}
+@keyframes starGlow{0%,100%{filter:drop-shadow(0 0 12px rgba(167,139,250,.5))}50%{filter:drop-shadow(0 0 26px rgba(196,181,253,.9))}}
+.lhero img.logo.big{animation:float 5s ease-in-out infinite,starGlow 3.4s ease-in-out infinite}
+.lnav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg0) 62%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);flex-wrap:wrap}
+.btn.grad{background:linear-gradient(120deg,#6366f1,#a855f7 52%,#ec4899);color:#fff;box-shadow:0 8px 26px rgba(139,92,246,.38)}
+.btn.grad:hover{box-shadow:0 12px 34px rgba(139,92,246,.52);transform:translateY(-2px)}
+.lfeat:hover{box-shadow:0 12px 34px rgba(124,58,237,.18)}
+.lhero p.sub b{color:var(--text)}
+/* ---- Hướng dẫn cài app ---- */
+.linstall{max-width:900px;margin:0 auto 34px;padding:0 16px;text-align:center}
+.linstall h2{font-size:clamp(20px,3.4vw,28px);font-weight:900;letter-spacing:-.5px}
+.linstall h2 b{background:linear-gradient(120deg,#818cf8,#c084fc 55%,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.li-sub{color:var(--muted);font-size:14px;max-width:640px;margin:10px auto 22px;line-height:1.6}
+.li-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;text-align:left}
+.li-card{padding:20px;border-radius:18px;background:var(--surface);border:1px solid var(--border);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:transform .18s,border-color .18s,box-shadow .18s}
+.li-card:hover{transform:translateY(-3px);border-color:#a855f7;box-shadow:0 12px 34px rgba(124,58,237,.22)}
+.li-badge{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;font-weight:800;font-size:13px;color:#fff;background:linear-gradient(120deg,#6366f1,#a855f7);box-shadow:0 4px 14px rgba(124,58,237,.32)}
+.li-steps{margin:16px 0 12px;padding:0;list-style:none;counter-reset:step}
+.li-steps li{position:relative;padding:0 0 13px 40px;font-size:13.5px;color:var(--text);line-height:1.55;counter-increment:step}
+.li-steps li::before{content:counter(step);position:absolute;left:0;top:-2px;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-weight:900;font-size:13px;color:#fff;background:linear-gradient(135deg,#818cf8,#c084fc)}
+.li-steps li:not(:last-child)::after{content:"";position:absolute;left:12.5px;top:28px;bottom:3px;width:2px;background:linear-gradient(var(--border),transparent)}
+.li-card .li-foot{font-size:12px;color:var(--muted);border-top:1px dashed var(--border);padding-top:10px;margin-top:6px;line-height:1.5}
+.li-card .btn{margin-top:4px}
+.li-note{margin-top:16px;font-size:12.5px;color:var(--muted)}
+.js-install-btn[hidden]{display:none!important}
+.js-install-hint[hidden]{display:none!important}
+/* ---- Modal cài app ---- */
+#installModal{position:fixed;inset:0;z-index:100;display:none;place-items:center;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);padding:16px}
+#installModal.show{display:grid}
+.install-card{position:relative;width:100%;max-width:600px;max-height:88dvh;overflow-y:auto;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:22px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:var(--shadow);animation:fadeUp .25s ease}
+.install-card .close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--border);color:var(--muted);cursor:pointer}
+.install-card .close:hover{color:var(--text)}
+.install-head{display:flex;gap:12px;align-items:center;margin-bottom:16px;padding-right:40px;text-align:left}
+.install-head img{width:46px;height:46px;border-radius:13px;flex:0 0 46px;box-shadow:0 6px 18px rgba(124,58,237,.4)}
+.install-head b{display:block;font-size:17px}
+.install-head span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.install-card .li-cards{grid-template-columns:1fr}
+.install-card .li-card{padding:16px;border-radius:15px}
+.install-card .li-steps li{padding-bottom:10px}
+body.is-ios .li-card.android{display:none}
+@media (max-width:640px){
+  .li-cards{grid-template-columns:1fr}
+  .lnav{padding:12px 14px}
+  .lnav .btn{padding:8px 12px;font-size:13px}
+  .lhero .cta .btn{flex:1 1 100%;justify-content:center}
+  .li-card{padding:16px;border-radius:15px}
+  .li-steps li{font-size:13px;padding-left:36px}
+  .li-steps li::before{width:24px;height:24px;font-size:12px}
+  .install-card{padding:18px 14px}
+}
 </style>
 </head>
 <body>
@@ -482,17 +544,19 @@ main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
 <!-- ============ LANDING ============ -->
 <div id="landing">
   <nav class="lnav">
-    <div class="brand"><div class="logo">D</div><span class="name">Dungle AI</span></div>
+    <div class="brand"><img class="logo" src="/icons/icon-192.png" alt="Dlee AI"><span class="name">Dungle AI</span></div>
     <div class="sp"></div>
+    <button class="btn ghost" id="lInstall">📲 Tải app</button>
     <button class="btn ghost" id="lLogin">Đăng nhập</button>
     <button class="btn grad" id="lStart">Bắt đầu ngay</button>
   </nav>
   <header class="lhero">
-    <div class="logo big">D</div>
+    <img class="logo big" src="/icons/icon-192.png" alt="Dlee AI">
     <h1>Dungle AI</h1>
     <p class="sub">Trợ lý AI toàn năng của <b>Dũng Lê</b> — trò chuyện thông minh, giải bài tập từng bước, viết code, hiểu ảnh, vẽ tranh và tìm tin mới nhất. Không cài đặt, mở web là dùng.</p>
     <div class="cta">
       <button class="btn grad" id="lStart2">Dùng thử miễn phí&nbsp;·&nbsp;3 lượt/ngày</button>
+      <button class="btn ghost" id="lInstall2">📲 Tải app — dùng như app thật</button>
       <button class="btn ghost" id="lLogin2">Đăng nhập bằng Google</button>
     </div>
     <div class="note">Miễn phí 3 lượt mỗi ngày — qua đêm 00:00 token tự reset để dùng tiếp, không cần thẻ tín dụng.</div>
@@ -510,6 +574,32 @@ main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
     <div class="lfeat"><div class="fi"><svg class="ic"><use href="#i-eye"/></svg></div><h3>Hiểu ảnh &amp; file</h3><p>Gửi ảnh, bảng số liệu, file code — Dungle AI đọc và phân tích giúp bạn.</p></div>
     <div class="lfeat"><div class="fi"><svg class="ic"><use href="#i-image"/></svg></div><h3>Vẽ tranh AI</h3><p>Mô tả bằng chữ, nhận ngay bức artwork theo ý muốn với nhiều kích thước.</p></div>
     <div class="lfeat"><div class="fi"><svg class="ic"><use href="#i-bot"/></svg></div><h3>Agent tự chủ</h3><p>Chế độ Agent tự lập kế hoạch, tra web, đối chiếu nguồn rồi tổng hợp trả lời.</p></div>
+  </section>
+  <section class="linstall" id="install">
+    <h2>📲 Cài <b>Dlee AI</b> về máy — mở như app thật</h2>
+    <p class="li-sub">Thêm Dlee AI vào màn hình chính: có logo ngôi sao 6 cánh riêng, mở tức thì toàn màn hình, không cần vào App Store hay Google Play, không tốn dung lượng.</p>
+    <div class="li-cards">
+      <div class="li-card ios">
+        <span class="li-badge">🍎 iPhone / iPad (Safari)</span>
+        <ol class="li-steps">
+          <li>Mở trang này bằng <b>Safari</b>, bấm nút <b>Chia sẻ</b> ⬆️ trên thanh dưới cùng.</li>
+          <li>Kéo xuống, chọn <b>“Thêm vào Màn hình chính”</b>.</li>
+          <li>Tên app mặc định là <b>Dlee AI</b> — bấm <b>Thêm</b>. Logo ngôi sao nằm ngay trên màn hình chính!</li>
+        </ol>
+        <div class="li-foot">iOS không có nút cài trực tiếp — nhưng 3 bước trên là xong, mở và dùng như app thật 100%.</div>
+      </div>
+      <div class="li-card android">
+        <span class="li-badge">🤖 Android (Chrome)</span>
+        <ol class="li-steps">
+          <li>Mở trang bằng <b>Chrome</b>, bấm nút <b>“Cài ngay”</b> bên dưới.</li>
+          <li>Chưa thấy nút? Bấm menu <b>⋮</b> góc phải → <b>“Thêm vào màn hình chính”</b> hoặc <b>“Cài đặt ứng dụng”</b>.</li>
+          <li>Xác nhận — app <b>Dlee AI</b> với logo ngôi sao nằm luôn trên màn hình chính.</li>
+        </ol>
+        <button class="btn grad wfull js-install-btn" hidden>⚡ Cài ngay — Dlee AI</button>
+        <div class="li-foot js-install-hint">Nút “Cài ngay” tự hiện khi bạn mở trang này bằng Chrome / Edge.</div>
+      </div>
+    </div>
+    <div class="li-note">💡 Dlee AI là app PWA siêu nhẹ — luôn là bản mới nhất mỗi lần mở, không cần cập nhật.</div>
   </section>
   <footer class="lfoot">Sản phẩm của <b>Dũng Lê</b> — Dungle AI © 2026</footer>
 </div>
@@ -552,6 +642,7 @@ main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
     </div>
     <div id="convList"></div>
     <div class="side-foot">
+      <button class="pop-item" id="btnInstall2"><svg class="ic sm"><use href="#i-down"/></svg>Tải app Dlee AI</button>
       <button class="pop-item" id="btnDonate"><svg class="ic sm"><use href="#i-heart"/></svg>Donate admin ❤️</button>
       <button class="pop-item" id="btnTheme2"><svg class="ic sm"><use href="#i-palette"/></svg>Đổi giao diện</button>
       <div class="creator"><img src="/avatars/ai.jpg" alt="Dungle AI">Được tạo bởi&nbsp;<b>Dũng Lê</b></div>
@@ -705,6 +796,37 @@ main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
       <div class="donate-row"><span class="k">Nội dung CK</span><span class="v">donate dunglecute</span></div>
     </div>
     <div class="donate-note">QR tạo tự động theo chuẩn VietQR (nguồn img.vietqr.io). Mọi ủng hộ đều được trân trọng — cảm ơn bạn rất nhiều! 🥰</div>
+  </div>
+</div>
+
+<!-- ============ MODAL CÀI APP ============ -->
+<div id="installModal">
+  <div class="install-card">
+    <button class="close" id="installClose" title="Đóng"><svg class="ic"><use href="#i-x"/></svg></button>
+    <div class="install-head">
+      <img src="/icons/icon-192.png" alt="Dlee AI">
+      <div><b>Cài app Dlee AI</b><span>Logo ngôi sao 6 cánh sẽ nằm trên màn hình chính của bạn</span></div>
+    </div>
+    <div class="li-cards">
+      <div class="li-card ios">
+        <span class="li-badge">🍎 iPhone / iPad (Safari)</span>
+        <ol class="li-steps">
+          <li>Mở trang bằng <b>Safari</b>, bấm nút <b>Chia sẻ</b> ⬆️ trên thanh dưới cùng.</li>
+          <li>Kéo xuống, chọn <b>“Thêm vào Màn hình chính”</b>.</li>
+          <li>Tên app mặc định là <b>Dlee AI</b> — bấm <b>Thêm</b> là xong!</li>
+        </ol>
+      </div>
+      <div class="li-card android">
+        <span class="li-badge">🤖 Android (Chrome)</span>
+        <ol class="li-steps">
+          <li>Bấm nút <b>“Cài ngay”</b> bên dưới (hoặc menu <b>⋮</b> → “Thêm vào màn hình chính”).</li>
+          <li>Xác nhận cài đặt — app <b>Dlee AI</b> nằm luôn trên màn hình chính.</li>
+        </ol>
+        <button class="btn grad wfull js-install-btn" hidden>⚡ Cài ngay — Dlee AI</button>
+        <div class="li-foot js-install-hint">Nút “Cài ngay” tự hiện khi mở trang bằng Chrome / Edge.</div>
+      </div>
+    </div>
+    <div class="li-note" style="margin-top:12px">💡 App PWA siêu nhẹ — luôn là bản mới nhất, không cần cập nhật.</div>
   </div>
 </div>
 
@@ -1535,6 +1657,30 @@ const dropZone = $('#chatScroll');
 ['dragover', 'dragenter'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.style.outline = '2px dashed var(--accent2)'; }));
 ['dragleave', 'drop'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.style.outline = 'none'; }));
 dropZone.addEventListener('drop', (e) => { const files = Array.from(e.dataTransfer?.files || []); if (files.length) addFiles(files); });
+
+// ===== Tải app Dlee AI (PWA) =====
+let deferredPrompt = null;
+const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (IS_IOS) document.body.classList.add('is-ios');
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  $$('.js-install-btn').forEach((b) => b.hidden = false);
+  $$('.js-install-hint').forEach((h) => h.hidden = true);
+});
+$$('.js-install-btn').forEach((b) => b.onclick = async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  try {
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') toast('Đã cài Dlee AI vào màn hình chính 🎉');
+  } catch {}
+  deferredPrompt = null;
+});
+function openInstall() { closePops(); $('#installModal').classList.add('show'); }
+['#lInstall', '#lInstall2', '#btnInstall2'].forEach((id) => { const el = $(id); if (el) el.onclick = openInstall; });
+$('#installClose').onclick = () => $('#installModal').classList.remove('show');
+$('#installModal').onclick = (e) => { if (e.target.id === 'installModal') $('#installModal').classList.remove('show'); };
 
 /* ---------------- Khởi động ---------------- */
 async function boot() {
